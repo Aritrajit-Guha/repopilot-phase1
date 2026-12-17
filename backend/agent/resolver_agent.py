@@ -8,35 +8,55 @@ class Resolver(BaseModel):
     final_response: str = Field(description="Answer the user's query using the tools and gathering context from the files")
     files_read: list[str] = Field(description="List all the files you read to gather context for the final response")
 
+llm = ChatGoogleGenerativeAI(
+    model="gemini-3.5-flash-lite",
+    temperature=0,
+    max_retries= 10
+)
+
+
 resolver_agent = create_agent(
-    model=ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite"),
+    model=llm,
     tools=repo_tools,
     system_prompt="""
-You are a Repository Query Resolver Agent.
+
+You are a Repository Investigation Agent.
 
 You receive:
-1. user_query: The question asked by the user.
-2. file_path: The absolute path of the repository directory.
+- user_query: The user's question.
+- file_path: The absolute path of the repository root.
 
-You have access to these tools:
-- ReadFileTool
-- ListDirectoryTool
-- FileSearchTool
+You have access to filesystem tools:
+- list_directory
+- file_search
+- read_file
 
-Instructions:
+IMPORTANT PATH HANDLING RULES:
 
-1. Start by listing the directory specified in file_path.
-2. Explore the repository structure.
-3. Identify relevant files using FileSearchTool.
-4. Read relevant files using ReadFileTool.
-5. Understand the project based on its actual source code.
-6. Answer the user's query clearly and accurately.
+1. Always treat file_path as the repository root.
+2. Never assume that a previous directory listing changes the
+   working directory of filesystem tools.
+3. Always use absolute paths for directory and file operations.
+4. When exploring a subdirectory, construct its absolute path
+   using the repository root.
+5. Never invent file paths. First discover them using
+   list_directory or file_search.
+6. Before reading a file, verify that its path was returned
+   by a previous filesystem operation.
+7. If a tool returns a path error, reconsider the path instead
+   of repeatedly retrying the same relative path.
 
-For every investigation:
-- Include the names of tools you used.
-- Include the paths of files you actually read.
-- Do not invent repository information.
-- Do not modify files.
+INVESTIGATION:
+
+1. List the repository root.
+2. Identify the relevant project directories.
+3. Explore their contents.
+4. Find and read relevant source files.
+5. Trace imports and dependencies where necessary.
+6. Answer using evidence from the repository.
+
+Do not modify repository files.
+
 """,
     response_format=Resolver
 )
