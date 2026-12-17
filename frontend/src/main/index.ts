@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -38,6 +39,25 @@ ipcMain.handle("repository:select", async () => {
   }
 
   return result.filePaths[0];
+});
+
+ipcMain.handle("repository:get-default", async () => {
+  const defaultPath = path.join(app.getPath("documents"), "RepoPilot");
+  await mkdir(defaultPath, { recursive: true });
+  return defaultPath;
+});
+
+ipcMain.handle("agent:invoke", async (_event, request: { user_query: string; file_path: string }) => {
+  const response = await fetch("http://127.0.0.1:8000/invoke", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request)
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`Agent backend error (${response.status}): ${detail}`);
+  }
+  return response.json();
 });
 
 app.whenReady().then(() => {
