@@ -1,7 +1,7 @@
 {
   "dependencies": ["."],
   "graphs": {
-    "content_team": "./graph/workflow.py:workflow"
+    "repoPilot": "./graph/workflow.py:workflow"
   },
   "env": ".env"
 }

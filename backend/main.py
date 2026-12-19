@@ -9,6 +9,9 @@ import uvicorn
 load_dotenv(Path(__file__).with_name(".env"))
 
 from graph.workflow import workflow
+from database.connection import init_db
+from routes.projects import router as projects_router
+from routes.chats import router as chats_router
 
 
 class WorkflowRequest(BaseModel):
@@ -23,6 +26,9 @@ class WorkflowResponse(BaseModel):
 
 
 app = FastAPI(title="RepoPilot Backend")
+init_db()
+app.include_router(projects_router)
+app.include_router(chats_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["null"],
