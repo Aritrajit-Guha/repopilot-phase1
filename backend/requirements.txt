@@ -3,6 +3,7 @@ uvicorn[standard]
 python-dotenv
 langgraph
 langgraph-checkpoint-sqlite
+sqlalchemy
 langchain
 langchain-community
 langchain-google-genai

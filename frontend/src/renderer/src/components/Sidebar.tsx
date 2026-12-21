@@ -29,11 +29,11 @@ export default function Sidebar({ projects, activeProjectId, defaultProjectId, a
   return (
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">R</span> RepoPilot</div>
-      <button className="new-task" onClick={() => onNewChat(defaultProjectId)}><span>＋</span> New chat</button>
+      <button className="new-task" onClick={() => onNewChat(activeProjectId ?? defaultProjectId)}><span>＋</span> New chat</button>
 
       <Section title="PROJECTS" action={<button className="icon-button" aria-label="Add project folder" title="Add project folder" onClick={onAddProject}>＋</button>}>
         {defaultProject && <>
-          <button className="project-row active-project" title={defaultProject.path} onClick={() => onSelectProject(defaultProject.id)}><span className="project-glyph">⌘</span><span className="project-name">{defaultProject.name}</span><span className="default-tag">DEFAULT</span></button>
+          <button className={`project-row ${activeProjectId === defaultProject.id ? "selected" : ""}`} title={defaultProject.path} onClick={() => onSelectProject(defaultProject.id)}><span className="project-glyph">⌘</span><span className="project-name">{defaultProject.name}</span><span className="default-tag">DEFAULT</span></button>
           <div className="session-list">
             {defaultProject.sessions.map((session) => <button key={session.id} className={`session-row ${activeSessionId === session.id ? "selected" : ""}`} onClick={() => onSelectSession(defaultProject.id, session.id)}><span>◷</span>{session.title}</button>)}
             {defaultProject.sessions.length === 0 && <div className="empty-sessions">No chats yet</div>}

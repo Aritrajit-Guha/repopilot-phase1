@@ -47,18 +47,25 @@ ipcMain.handle("repository:get-default", async () => {
   return defaultPath;
 });
 
-ipcMain.handle("agent:invoke", async (_event, request: { user_query: string; file_path: string }) => {
-  const response = await fetch("http://127.0.0.1:8000/invoke", {
-    method: "POST",
+async function backendRequest(pathname: string, body?: unknown) {
+  const response = await fetch(`http://127.0.0.1:8000${pathname}`, {
+    method: body === undefined ? "GET" : "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request)
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
   });
   if (!response.ok) {
     const detail = await response.text();
-    throw new Error(`Agent backend error (${response.status}): ${detail}`);
+    throw new Error(`Backend error (${response.status}): ${detail}`);
   }
   return response.json();
-});
+}
+
+ipcMain.handle("projects:list", () => backendRequest("/projects"));
+ipcMain.handle("projects:create", (_event, body: { name: string; repository_path: string }) => backendRequest("/projects", body));
+ipcMain.handle("sessions:list", (_event, id: string) => backendRequest(`/projects/${encodeURIComponent(id)}/sessions`));
+ipcMain.handle("sessions:create", (_event, id: string) => backendRequest(`/projects/${encodeURIComponent(id)}/sessions`, { title: "New chat" }));
+ipcMain.handle("messages:list", (_event, id: string) => backendRequest(`/sessions/${encodeURIComponent(id)}/messages`));
+ipcMain.handle("messages:send", (_event, id: string, user_query: string) => backendRequest(`/sessions/${encodeURIComponent(id)}/messages`, { user_query }));
 
 app.whenReady().then(() => {
   createWindow();
