@@ -1,7 +1,8 @@
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import uvicorn
@@ -16,13 +17,15 @@ from routes.chats import router as chats_router
 
 class WorkflowRequest(BaseModel):
     user_query: str = Field(min_length=1)
-    file_path: str = Field(min_length=1)
+    file_path: str | None = Field(default=None, min_length=1)
 
 
 class WorkflowResponse(BaseModel):
-    tools_used: list[str]
+    intent: Literal["QUERY", "ISSUE"]
     final_response: str
-    files_read: list[str]
+    sources: list[str] = Field(default_factory=list)
+    tools_used: list[str] = Field(default_factory=list)
+    files_read: list[str] = Field(default_factory=list)
 
 
 app = FastAPI(title="RepoPilot Backend")
@@ -45,16 +48,22 @@ def health() -> dict[str, str]:
 
 @app.post("/invoke", response_model=WorkflowResponse)
 def invoke_workflow(request: WorkflowRequest) -> WorkflowResponse:
-    result = workflow.invoke(
-        {
-            "user_query": request.user_query,
-            "file_path": request.file_path,
-        }
-    )
+    try:
+        result = workflow.invoke(
+            {
+                "user_query": request.user_query,
+                "file_path": request.file_path,
+            }
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
     return WorkflowResponse(
-        tools_used=result["tools_used"],
+        intent=result["intent"],
         final_response=result["final_response"],
-        files_read=result["files_read"],
+        sources=result.get("sources", []),
+        tools_used=result.get("tools_used", []),
+        files_read=result.get("files_read", []),
     )
 
 

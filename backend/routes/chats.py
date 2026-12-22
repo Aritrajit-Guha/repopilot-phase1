@@ -41,8 +41,10 @@ def send_message(session_id: str, body: MessageCreate, db: Session = Depends(get
         result, message = ChatService(Repository(db)).send_message(session_id, body.user_query)
     except ValueError as e: raise HTTPException(404, str(e))
     return {"message": {"id": message.id, "role": message.role, "content": message.content,
-                         "metadata": message.metadata_json}, "tools_used": result["tools_used"],
-            "files_read": result["files_read"]}
+                         "metadata": message.metadata_json},
+            "tools_used": result.get("tools_used", []),
+            "files_read": result.get("files_read", []), "intent": result["intent"],
+            "sources": result.get("sources", [])}
 
 @router.delete("/sessions/{session_id}", status_code=204)
 def delete_session(session_id: str, db: Session = Depends(get_db)):

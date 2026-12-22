@@ -19,7 +19,12 @@ class ChatService:
         )
         assistant = self.repository.save_message(
             session_id, "assistant", result["final_response"],
-            {"tools_used": result["tools_used"], "files_read": result["files_read"]},
+            {
+                "intent": result["intent"],
+                "sources": result.get("sources", []),
+                "tools_used": result.get("tools_used", []),
+                "files_read": result.get("files_read", []),
+            },
         )
         return result, assistant
 

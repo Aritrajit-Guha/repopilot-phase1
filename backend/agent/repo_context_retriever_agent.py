@@ -1,6 +1,6 @@
 from langchain.agents import create_agent
 from langchain_google_genai import ChatGoogleGenerativeAI
-from tools.repository_tools import repo_tools
+from agent.tools.repository_tools import repo_tools
 from pydantic import BaseModel,Field
 
 class Resolver(BaseModel):
